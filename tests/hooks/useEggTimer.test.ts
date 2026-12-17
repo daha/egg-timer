@@ -543,6 +543,149 @@ describe('useEggTimer', () => {
   });
 });
 
+describe('useEggTimer end-time scheduling (device sleep)', () => {
+  const COOLING_MS = 150 * 1000;
+  const START = new Date('2026-01-01T08:00:00.000Z').getTime();
+  const egg: Egg = {
+    id: 'egg-1',
+    weight: 50,
+    doneness: 'medium',
+    temperature: 'refrigerated',
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(START);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function startWithEgg() {
+    const hook = renderHook(() => useEggTimer());
+    act(() => {
+      hook.result.current.addEgg(egg);
+    });
+    act(() => {
+      hook.result.current.startTimer();
+    });
+    return hook;
+  }
+
+  // Simulates the phone sleeping: wall clock jumps, but no interval fires
+  function sleepFor(ms: number) {
+    vi.setSystemTime(Date.now() + ms);
+  }
+
+  function tick() {
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+  }
+
+  it('schedules cooling end time when the timer starts', () => {
+    const { result } = startWithEgg();
+    const { totalTime, boilingEndTime, coolingEndTime } = result.current.state;
+
+    expect(boilingEndTime).toBe(START + totalTime * 1000);
+    expect(coolingEndTime).toBe(START + totalTime * 1000 + COOLING_MS);
+  });
+
+  it('keeps the original cooling end time when boiling ends during sleep', () => {
+    const { result } = startWithEgg();
+    const { totalTime, coolingEndTime } = result.current.state;
+
+    // Sleep through boiling end + 60s into cooling, then one tick on wake
+    sleepFor(totalTime * 1000 + 59_000);
+    tick();
+
+    expect(result.current.state.status).toBe('cooling');
+    expect(result.current.state.coolingEndTime).toBe(coolingEndTime);
+    expect(result.current.state.coolingElapsed).toBe(60);
+  });
+
+  it('completes when waking after both boiling and cooling ended', () => {
+    const { result } = startWithEgg();
+    const { totalTime } = result.current.state;
+
+    sleepFor(totalTime * 1000 + COOLING_MS + 10_000);
+    tick(); // running -> cooling (lets "boiling done" notification fire)
+    expect(result.current.state.status).toBe('cooling');
+    expect(result.current.state.coolingElapsed).toBe(150);
+
+    tick(); // cooling -> complete
+    expect(result.current.state.status).toBe('complete');
+  });
+
+  it('clears both end times on pause', () => {
+    const { result } = startWithEgg();
+
+    act(() => {
+      result.current.pauseTimer();
+    });
+
+    expect(result.current.state.boilingEndTime).toBeNull();
+    expect(result.current.state.coolingEndTime).toBeNull();
+  });
+
+  it('reschedules both end times from the remaining time on resume', () => {
+    const { result } = startWithEgg();
+    const { totalTime } = result.current.state;
+
+    // Boil for 10s, pause for 5 minutes, resume
+    act(() => {
+      vi.advanceTimersByTime(10_000);
+    });
+    act(() => {
+      result.current.pauseTimer();
+    });
+    const pausedElapsed = result.current.state.elapsedSeconds;
+    expect(pausedElapsed).toBe(10);
+
+    sleepFor(5 * 60_000);
+    const resumeAt = Date.now();
+    act(() => {
+      result.current.startTimer();
+    });
+
+    const expectedBoilEnd = resumeAt + (totalTime - pausedElapsed) * 1000;
+    expect(result.current.state.boilingEndTime).toBe(expectedBoilEnd);
+    expect(result.current.state.coolingEndTime).toBe(
+      expectedBoilEnd + COOLING_MS
+    );
+  });
+
+  it('derives cooling end from boiling end for state saved without one', () => {
+    const { result } = renderHook(() => useEggTimer());
+    act(() => {
+      result.current.addEgg(egg);
+    });
+    const { totalTime } = result.current.state;
+    const boilingEndTime = START + totalTime * 1000;
+
+    // Older app versions persisted a running timer with no coolingEndTime
+    act(() => {
+      result.current.restoreTimerState({
+        status: 'running',
+        elapsedSeconds: 0,
+        coolingElapsed: 0,
+        boilingEndTime,
+        coolingEndTime: null,
+      });
+    });
+
+    sleepFor(totalTime * 1000 + 29_000);
+    tick();
+
+    expect(result.current.state.status).toBe('cooling');
+    expect(result.current.state.coolingEndTime).toBe(
+      boilingEndTime + COOLING_MS
+    );
+    expect(result.current.state.coolingElapsed).toBe(30);
+  });
+});
+
 describe('formatTime', () => {
   it('formats 0 seconds correctly', () => {
     expect(formatTime(0)).toBe('00:00');

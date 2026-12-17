@@ -38,6 +38,21 @@ const initialState: TimerState = {
   coolingEndTime: null,
 };
 
+const COOLING_TIME_MS = COOLING_TIME_SECONDS * 1000;
+
+// Whole seconds elapsed in a phase of `durationSeconds` that ends at `endTime`
+function elapsedUntil(
+  endTime: number,
+  durationSeconds: number,
+  now: number
+): number {
+  const remainingMs = Math.max(0, endTime - now);
+  return Math.min(
+    durationSeconds,
+    durationSeconds - Math.floor(remainingMs / 1000)
+  );
+}
+
 // Reducer function
 function timerReducer(state: TimerState, action: TimerAction): TimerState {
   switch (action.type) {
@@ -102,6 +117,9 @@ function timerReducer(state: TimerState, action: TimerAction): TimerState {
         return state;
       }
 
+      // Schedule both phase ends up front (also on resume, from the
+      // remaining boil time) so cooling ends on time even if the device
+      // sleeps through the end of boiling and no TICK runs at that moment.
       const now = Date.now();
       const remainingTime = state.totalTime - state.elapsedSeconds;
       const boilingEndTime = now + remainingTime * 1000;
@@ -110,6 +128,7 @@ function timerReducer(state: TimerState, action: TimerAction): TimerState {
         ...state,
         status: 'running',
         boilingEndTime,
+        coolingEndTime: boilingEndTime + COOLING_TIME_MS,
       };
     }
 
@@ -122,7 +141,9 @@ function timerReducer(state: TimerState, action: TimerAction): TimerState {
       return {
         ...state,
         status: 'paused',
-        boilingEndTime: null, // Clear end time when paused
+        // End times are rescheduled from the remaining time on resume
+        boilingEndTime: null,
+        coolingEndTime: null,
       };
     }
 
@@ -146,20 +167,29 @@ function timerReducer(state: TimerState, action: TimerAction): TimerState {
         }
 
         const now = Date.now();
-        const timeRemaining = Math.max(0, state.boilingEndTime - now);
-        const newElapsed = Math.min(
+        const newElapsed = elapsedUntil(
+          state.boilingEndTime,
           state.totalTime,
-          state.totalTime - Math.floor(timeRemaining / 1000)
+          now
         );
 
         // Check if boiling is complete
         if (newElapsed >= state.totalTime) {
-          const coolingEndTime = now + COOLING_TIME_SECONDS * 1000;
+          // Cooling was scheduled at start; derive it for state persisted
+          // by older versions that only set it here.
+          const coolingEndTime =
+            state.coolingEndTime ?? state.boilingEndTime + COOLING_TIME_MS;
+          // Always pass through 'cooling' (even if it's already over) so the
+          // "boiling done" notification fires; the next TICK completes it.
           return {
             ...state,
             elapsedSeconds: state.totalTime,
             status: 'cooling',
-            coolingElapsed: 0,
+            coolingElapsed: elapsedUntil(
+              coolingEndTime,
+              COOLING_TIME_SECONDS,
+              now
+            ),
             boilingEndTime: null,
             coolingEndTime,
           };
@@ -175,11 +205,10 @@ function timerReducer(state: TimerState, action: TimerAction): TimerState {
           return state;
         }
 
-        const now = Date.now();
-        const timeRemaining = Math.max(0, state.coolingEndTime - now);
-        const newCoolingElapsed = Math.min(
+        const newCoolingElapsed = elapsedUntil(
+          state.coolingEndTime,
           COOLING_TIME_SECONDS,
-          COOLING_TIME_SECONDS - Math.floor(timeRemaining / 1000)
+          Date.now()
         );
 
         // Check if cooling is complete
