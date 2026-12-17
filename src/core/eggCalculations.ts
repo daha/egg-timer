@@ -36,6 +36,37 @@ export function calculateBoilTime(egg: Egg): number {
   return Math.round(baseTime + adjustment * getAdjustmentScale(egg.weight));
 }
 
+// Eggs due within this many seconds of each other are added together
+export const ADD_TIME_MERGE_SECONDS = 3;
+
+/**
+ * Give eggs that are due within ADD_TIME_MERGE_SECONDS of each other the
+ * same add time, so they get one countdown and one "add" moment.
+ *
+ * Each group is anchored at its earliest egg (no chaining), so an egg is
+ * moved earlier by at most ADD_TIME_MERGE_SECONDS. It then boils that much
+ * longer, which is negligible next to the 30-90 s doneness steps.
+ */
+export function mergeCloseAddTimes(timings: EggTiming[]): EggTiming[] {
+  const sortedTimes = [...new Set(timings.map((t) => t.addAtSecond))].sort(
+    (a, b) => a - b
+  );
+
+  const mergedTime = new Map<number, number>();
+  let groupStart = -Infinity;
+  for (const time of sortedTimes) {
+    if (time - groupStart > ADD_TIME_MERGE_SECONDS) {
+      groupStart = time;
+    }
+    mergedTime.set(time, groupStart);
+  }
+
+  return timings.map((timing) => ({
+    ...timing,
+    addAtSecond: mergedTime.get(timing.addAtSecond) ?? timing.addAtSecond,
+  }));
+}
+
 export function calculateEggTimings(eggs: Egg[]): EggTiming[] {
   if (eggs.length === 0) return [];
 
@@ -47,10 +78,12 @@ export function calculateEggTimings(eggs: Egg[]): EggTiming[] {
 
   const maxBoilTime = Math.max(...timings.map((t) => t.boilTime));
 
-  return timings.map((timing) => ({
-    ...timing,
-    addAtSecond: maxBoilTime - timing.boilTime,
-  }));
+  return mergeCloseAddTimes(
+    timings.map((timing) => ({
+      ...timing,
+      addAtSecond: maxBoilTime - timing.boilTime,
+    }))
+  );
 }
 
 export function getTotalTime(eggs: Egg[]): number {

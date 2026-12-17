@@ -7,6 +7,7 @@ interface EggItemProps {
   onRemove: (eggId: string) => void;
   disabled: boolean;
   isTimeToAdd: boolean;
+  countdownSeconds?: number; // seconds until this egg is added, if counting down
 }
 
 export function EggItem({
@@ -15,7 +16,10 @@ export function EggItem({
   onRemove,
   disabled,
   isTimeToAdd,
+  countdownSeconds,
 }: EggItemProps) {
+  const isUpcoming = countdownSeconds !== undefined;
+
   const donenessLabels: Record<string, string> = {
     soft: 'Soft',
     medium: 'Medium',
@@ -29,7 +33,9 @@ export function EggItem({
   };
 
   return (
-    <div className={`egg-item ${isTimeToAdd ? 'time-to-add' : ''}`}>
+    <div
+      className={`egg-item ${isTimeToAdd ? 'time-to-add' : ''} ${isUpcoming ? 'upcoming' : ''}`}
+    >
       <div className="egg-info">
         <div className="egg-main-info">
           <span className="egg-weight">{egg.weight}g</span>
@@ -46,6 +52,9 @@ export function EggItem({
               : `Add at: ${formatTime(timing.addAtSecond)}`}
           </span>
         </div>
+        {isUpcoming && (
+          <div className="upcoming-indicator">Add in {countdownSeconds} s</div>
+        )}
         {isTimeToAdd && (
           <div className="add-now-indicator" role="alert">
             🔔 Add this egg now!

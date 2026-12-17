@@ -1,6 +1,7 @@
 import { Egg, EggTiming } from '../types';
 import { EggItem } from './EggItem';
 import { formatTime } from '../hooks/useEggTimer';
+import { Countdown } from '../core/countdown';
 
 interface EggListProps {
   eggs: Egg[];
@@ -9,6 +10,7 @@ interface EggListProps {
   onRemoveEgg: (eggId: string) => void;
   disabled: boolean;
   elapsedSeconds: number;
+  countdown?: Countdown | null;
 }
 
 export function EggList({
@@ -18,6 +20,7 @@ export function EggList({
   onRemoveEgg,
   disabled,
   elapsedSeconds,
+  countdown = null,
 }: EggListProps) {
   if (eggs.length === 0) {
     return (
@@ -60,6 +63,11 @@ export function EggList({
               onRemove={onRemoveEgg}
               disabled={disabled}
               isTimeToAdd={isTimeToAdd}
+              countdownSeconds={
+                countdown?.eggIds.includes(egg.id)
+                  ? countdown.secondsUntil
+                  : undefined
+              }
             />
           );
         })}

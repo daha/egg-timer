@@ -4,6 +4,8 @@ import {
   calculateEggTimings,
   getAdjustmentScale,
   getTotalTime,
+  mergeCloseAddTimes,
+  ADD_TIME_MERGE_SECONDS,
 } from '../../src/core/eggCalculations';
 import { Egg } from '../../src/types';
 
@@ -273,6 +275,78 @@ describe('calculateEggTimings', () => {
     const eggIds = timings.map((t) => t.eggId);
     expect(eggIds).toContain('unique-id-123');
     expect(eggIds).toContain('unique-id-456');
+  });
+});
+
+describe('mergeCloseAddTimes', () => {
+  const timing = (eggId: string, addAtSecond: number) => ({
+    eggId,
+    boilTime: 500 - addAtSecond,
+    addAtSecond,
+  });
+
+  it('merges eggs due within 3 seconds into one add moment', () => {
+    expect(ADD_TIME_MERGE_SECONDS).toBe(3);
+    const merged = mergeCloseAddTimes([
+      timing('a', 100),
+      timing('b', 103),
+      timing('c', 104),
+    ]);
+    expect(merged.map((t) => t.addAtSecond)).toEqual([100, 100, 104]);
+  });
+
+  it('anchors each group at its earliest egg instead of chaining', () => {
+    // 0, 2, 4, 6: a chain would merge all four and shift the last by 6s
+    const merged = mergeCloseAddTimes([
+      timing('a', 6),
+      timing('b', 0),
+      timing('c', 4),
+      timing('d', 2),
+    ]);
+    expect(merged.map((t) => [t.eggId, t.addAtSecond])).toEqual([
+      ['a', 4],
+      ['b', 0],
+      ['c', 4],
+      ['d', 0],
+    ]);
+  });
+
+  it('keeps boil times and egg order unchanged', () => {
+    const input = [timing('a', 10), timing('b', 12)];
+    const merged = mergeCloseAddTimes(input);
+    expect(merged.map((t) => t.eggId)).toEqual(['a', 'b']);
+    expect(merged.map((t) => t.boilTime)).toEqual([490, 488]);
+  });
+});
+
+describe('calculateEggTimings add-time merging', () => {
+  it('adds eggs due within 3 seconds of each other at the same moment', () => {
+    const eggs: Egg[] = [
+      {
+        id: 'big',
+        weight: 61.5,
+        doneness: 'medium',
+        temperature: 'refrigerated',
+      }, // 480s
+      {
+        id: 'mid',
+        weight: 60.5,
+        doneness: 'medium',
+        temperature: 'refrigerated',
+      }, // 475s -> add at 5
+      {
+        id: 'small',
+        weight: 60,
+        doneness: 'medium',
+        temperature: 'refrigerated',
+      }, // 473s -> 7, merged to 5
+    ];
+    const timings = calculateEggTimings(eggs);
+    expect(timings.map((t) => [t.eggId, t.addAtSecond])).toEqual([
+      ['big', 0],
+      ['mid', 5],
+      ['small', 5],
+    ]);
   });
 });
 
