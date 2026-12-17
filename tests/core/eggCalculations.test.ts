@@ -2,11 +2,60 @@ import { describe, it, expect } from 'vitest';
 import {
   calculateBoilTime,
   calculateEggTimings,
+  getAdjustmentScale,
   getTotalTime,
 } from '../../src/core/eggCalculations';
 import { Egg } from '../../src/types';
 
+describe('getAdjustmentScale', () => {
+  // Adjustments scale with the egg's minor diameter squared, ~ weight^(2/3),
+  // relative to a 67.5 g reference egg
+  it('is exactly 1 at the 67.5 g reference weight', () => {
+    expect(getAdjustmentScale(67.5)).toBe(1);
+  });
+
+  it.each([
+    [45, 0.76314],
+    [50, 0.81867],
+    [60, 0.92448],
+    [70, 1.02454],
+    [80, 1.11993],
+  ])('scales a %i g egg by %f', (weight, expected) => {
+    expect(getAdjustmentScale(weight)).toBeCloseTo(expected, 5);
+  });
+
+  it('grows slower than proportional to weight', () => {
+    // Doubling the weight scales by 2^(2/3) ~ 1.587, not 2
+    expect(getAdjustmentScale(90) / getAdjustmentScale(45)).toBeCloseTo(
+      Math.pow(2, 2 / 3),
+      10
+    );
+  });
+});
+
 describe('calculateBoilTime', () => {
+  it('scales doneness and temperature adjustments with egg weight', () => {
+    // 197 + 4.6 * 80 + (90 - 30) * 1.11993 = 632.20
+    expect(
+      calculateBoilTime({
+        id: '1',
+        weight: 80,
+        doneness: 'hard',
+        temperature: 'room',
+      })
+    ).toBe(632);
+
+    // 197 + 4.6 * 45 - 30 * 0.76314 = 381.11
+    expect(
+      calculateBoilTime({
+        id: '2',
+        weight: 45,
+        doneness: 'soft',
+        temperature: 'refrigerated',
+      })
+    ).toBe(381);
+  });
+
   it('should calculate base formula correctly for 50g medium refrigerated egg', () => {
     const egg: Egg = {
       id: '1',
@@ -25,8 +74,8 @@ describe('calculateBoilTime', () => {
       doneness: 'soft',
       temperature: 'refrigerated',
     };
-    // 197 + 4.6 * 50 - 30 = 397
-    expect(calculateBoilTime(egg)).toBe(397);
+    // 197 + 4.6 * 50 - 30 * 0.81867 = 402.44
+    expect(calculateBoilTime(egg)).toBe(402);
   });
 
   it('should calculate medium-hard boiled egg correctly', () => {
@@ -36,8 +85,8 @@ describe('calculateBoilTime', () => {
       doneness: 'medium-hard',
       temperature: 'refrigerated',
     };
-    // 197 + 4.6 * 50 + 45 = 472
-    expect(calculateBoilTime(egg)).toBe(472);
+    // 197 + 4.6 * 50 + 45 * 0.81867 = 463.84
+    expect(calculateBoilTime(egg)).toBe(464);
   });
 
   it('should calculate hard boiled egg correctly', () => {
@@ -47,8 +96,8 @@ describe('calculateBoilTime', () => {
       doneness: 'hard',
       temperature: 'refrigerated',
     };
-    // 197 + 4.6 * 50 + 90 = 517
-    expect(calculateBoilTime(egg)).toBe(517);
+    // 197 + 4.6 * 50 + 90 * 0.81867 = 500.68
+    expect(calculateBoilTime(egg)).toBe(501);
   });
 
   it('should calculate room temperature egg correctly', () => {
@@ -58,8 +107,8 @@ describe('calculateBoilTime', () => {
       doneness: 'medium',
       temperature: 'room',
     };
-    // 197 + 4.6 * 50 - 30 = 397
-    expect(calculateBoilTime(egg)).toBe(397);
+    // 197 + 4.6 * 50 - 30 * 0.81867 = 402.44
+    expect(calculateBoilTime(egg)).toBe(402);
   });
 
   it('should handle room temperature soft boiled egg', () => {
@@ -69,8 +118,8 @@ describe('calculateBoilTime', () => {
       doneness: 'soft',
       temperature: 'room',
     };
-    // 197 + 4.6 * 50 - 30 - 30 = 367
-    expect(calculateBoilTime(egg)).toBe(367);
+    // 197 + 4.6 * 50 - (30 + 30) * 0.81867 = 377.88
+    expect(calculateBoilTime(egg)).toBe(378);
   });
 
   it('should handle small eggs (30g)', () => {
@@ -140,13 +189,13 @@ describe('calculateEggTimings', () => {
         weight: 50,
         doneness: 'soft',
         temperature: 'refrigerated',
-      }, // 397s
+      }, // 197 + 230 - 30 * 0.81867 = 402s
       {
         id: 'egg-b',
         weight: 70,
         doneness: 'hard',
         temperature: 'refrigerated',
-      }, // 197 + 322 + 90 = 609s
+      }, // 197 + 322 + 90 * 1.02454 = 611s
       {
         id: 'egg-c',
         weight: 60,
@@ -164,18 +213,17 @@ describe('calculateEggTimings', () => {
     const timingB = timings.find((t) => t.eggId === 'egg-b');
     const timingC = timings.find((t) => t.eggId === 'egg-c');
 
-    // Egg B has longest time (609s), should be added first
-    expect(timingB?.boilTime).toBe(609);
+    // Egg B has longest time (611s), should be added first
+    expect(timingB?.boilTime).toBe(611);
     expect(timingB?.addAtSecond).toBe(0);
 
-    // Egg C should be added after 136s (609 - 473)
+    // Egg C should be added after 138s (611 - 473)
     expect(timingC?.boilTime).toBe(473);
-    expect(timingC?.addAtSecond).toBe(136);
+    expect(timingC?.addAtSecond).toBe(138);
 
-    // Egg A should be added after 242s (609 - 367... wait let me recalculate)
-    // egg-a: 197 + 4.6*50 - 30 = 197 + 230 - 30 = 397
-    expect(timingA?.boilTime).toBe(397);
-    expect(timingA?.addAtSecond).toBe(212); // 609 - 397
+    // Egg A should be added after 209s (611 - 402)
+    expect(timingA?.boilTime).toBe(402);
+    expect(timingA?.addAtSecond).toBe(209);
   });
 
   it('should handle eggs with same boil time', () => {
@@ -253,13 +301,13 @@ describe('getTotalTime', () => {
         weight: 50,
         doneness: 'soft',
         temperature: 'refrigerated',
-      }, // 397s
+      }, // 402s
       {
         id: 'egg2',
         weight: 70,
         doneness: 'hard',
         temperature: 'refrigerated',
-      }, // 609s
+      }, // 611s
       {
         id: 'egg3',
         weight: 60,
@@ -268,8 +316,8 @@ describe('getTotalTime', () => {
       }, // 473s
     ];
 
-    // Should return 609s (longest time)
-    expect(getTotalTime(eggs)).toBe(609);
+    // Should return 611s (longest time)
+    expect(getTotalTime(eggs)).toBe(611);
   });
 
   it('should handle all eggs with same boil time', () => {
