@@ -5,6 +5,20 @@ import { EggForm } from '../../src/components/EggForm';
 import { Egg } from '../../src/types';
 
 describe('EggForm', () => {
+  it('adds an egg without crypto.randomUUID (plain-HTTP page)', () => {
+    const getRandomValues = crypto.getRandomValues.bind(crypto);
+    vi.stubGlobal('crypto', { getRandomValues });
+    const mockOnAddEgg = vi.fn();
+    render(<EggForm onAddEgg={mockOnAddEgg} disabled={false} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /add egg/i }));
+
+    expect(mockOnAddEgg).toHaveBeenCalledWith(
+      expect.objectContaining({ weight: 65, id: expect.any(String) })
+    );
+    vi.unstubAllGlobals();
+  });
+
   it('renders all form fields', () => {
     const mockOnAddEgg = vi.fn();
     render(<EggForm onAddEgg={mockOnAddEgg} disabled={false} />);
