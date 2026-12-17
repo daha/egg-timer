@@ -29,10 +29,17 @@ t = 197 + 4.6 * w
 
 where t = time in seconds, w = weight of the egg in grams
 
+Adjustments for a 67.5 g egg:
+
 - for soft boiled eggs, -30 seconds.
 - for medium-hard boiled eggs, +45 seconds.
 - for hard boiled eggs, +90 seconds.
 - for room temperature eggs (~20ºC), -30 seconds.
+
+For other weights the adjustments are scaled by `(w / 67.5)^(2/3)`: heat
+conducts to the yolk across the egg's diameter, the time difference grows
+with the diameter squared, and the diameter grows with `w^(1/3)`. For example,
+hard boiled is +69 s for a 45 g egg and +101 s for an 80 g egg.
 
 ## Development Setup
 

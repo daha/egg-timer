@@ -117,19 +117,29 @@ where:
 - `t` = time in seconds
 - `w` = weight of the egg in grams
 
-**Doneness Adjustments:**
+**Doneness Adjustments** (at the 67.5 g reference weight):
 
 - Soft boiled: -30 seconds
 - Medium boiled: 0 seconds (baseline)
 - Medium-hard boiled: +45 seconds
 - Hard boiled: +90 seconds
 
-**Temperature Adjustments:**
+**Temperature Adjustments** (at the 67.5 g reference weight):
 
 - Refrigerated eggs (~6°C): 0 seconds (baseline)
 - Room temperature eggs (~20°C): -30 seconds
 
-**Implementation:** See `src/core/eggCalculations.ts:15`
+**Weight scaling:** both adjustments are multiplied by `(w / 67.5)^(2/3)`
+(`getAdjustmentScale`). Heat conducts to the yolk across the egg's minor
+diameter `d`, so the time between two yolk (or starting) temperatures is
+proportional to `d²`, and `d ∝ w^(1/3)` for eggs of similar shape. The base
+formula `197 + 4.6 * w` is not scaled.
+
+```
+t = round(197 + 4.6 * w + (doneness + temperature) * (w / 67.5)^(2/3))
+```
+
+**Implementation:** See `src/core/eggCalculations.ts` (`calculateBoilTime`)
 
 ## Development Workflows
 
