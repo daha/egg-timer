@@ -2,6 +2,16 @@ import { Egg, TimerState } from '../types';
 
 const STORAGE_KEY = 'egg-timer-data';
 
+// Doneness values renamed since earlier versions (old value -> new value)
+const LEGACY_DONENESS: Record<string, Egg['doneness']> = {
+  harder: 'medium-hard',
+};
+
+function migrateEgg(egg: Egg): Egg {
+  const renamed = LEGACY_DONENESS[egg.doneness];
+  return renamed ? { ...egg, doneness: renamed } : egg;
+}
+
 interface StoredData {
   eggs: Egg[];
   timerState?: {
@@ -32,7 +42,7 @@ export function loadEggs(): Egg[] {
       return [];
     }
 
-    return data.eggs;
+    return data.eggs.map(migrateEgg);
   } catch (error) {
     console.error('Failed to load eggs from storage:', error);
     return [];

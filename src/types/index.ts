@@ -1,4 +1,4 @@
-export type DonenessLevel = 'soft' | 'medium' | 'harder' | 'hard';
+export type DonenessLevel = 'soft' | 'medium' | 'medium-hard' | 'hard';
 export type TemperatureLevel = 'refrigerated' | 'room';
 
 export interface Egg {

@@ -60,6 +60,29 @@ describe('storage utilities', () => {
       expect(loaded).toEqual(testEggs);
     });
 
+    it("should migrate legacy 'harder' doneness to 'medium-hard'", () => {
+      // Eggs saved before the rename used the value 'harder'
+      mockStorage['egg-timer-data'] = JSON.stringify({
+        eggs: [
+          { id: '1', weight: 55, doneness: 'harder', temperature: 'room' },
+          { id: '2', weight: 60, doneness: 'hard', temperature: 'room' },
+        ],
+        version: 1,
+      });
+
+      const loaded = loadEggs();
+      expect(loaded.map((egg) => egg.doneness)).toEqual([
+        'medium-hard',
+        'hard',
+      ]);
+      expect(loaded[0]).toEqual({
+        id: '1',
+        weight: 55,
+        doneness: 'medium-hard',
+        temperature: 'room',
+      });
+    });
+
     it('should return empty array on invalid JSON', () => {
       mockStorage['egg-timer-data'] = 'invalid json';
 

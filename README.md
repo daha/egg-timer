@@ -30,7 +30,7 @@ t = 197 + 4.6 * w
 where t = time in seconds, w = weight of the egg in grams
 
 - for soft boiled eggs, -30 seconds.
-- for harder boiled eggs, +45 seconds.
+- for medium-hard boiled eggs, +45 seconds.
 - for hard boiled eggs, +90 seconds.
 - for room temperature eggs (~20ºC), -30 seconds.
 

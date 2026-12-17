@@ -3,7 +3,7 @@ import { Egg, DonenessLevel, TemperatureLevel, EggTiming } from '../types';
 const DONENESS_ADJUSTMENTS: Record<DonenessLevel, number> = {
   soft: -30,
   medium: 0,
-  harder: 45,
+  'medium-hard': 45,
   hard: 90,
 };
 
