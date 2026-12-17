@@ -5,6 +5,8 @@ import { useLocalStorage } from './hooks/useLocalStorage';
 import { useNotifications } from './hooks/useNotifications';
 import { useWakeLock } from './hooks/useWakeLock';
 import { getActiveNotifications } from './core/notificationScheduler';
+import { getCountdown } from './core/countdown';
+import { useCountdownTicks } from './hooks/useCountdownTicks';
 import { EggForm } from './components/EggForm';
 import { EggList } from './components/EggList';
 import { TimerDisplay } from './components/TimerDisplay';
@@ -31,6 +33,7 @@ function App() {
     permission,
     requestPermission,
     sendNotification,
+    playTick,
     initializeAudio,
     audioReady,
     isIOS,
@@ -89,6 +92,15 @@ function App() {
     state.coolingElapsed,
     state.status
   );
+
+  // 5-second countdown before adding eggs and before boiling ends
+  const countdown = getCountdown(
+    state.timings,
+    state.totalTime,
+    state.elapsedSeconds,
+    state.status
+  );
+  useCountdownTicks(countdown?.secondsUntil ?? null, state.status, playTick);
 
   // Send browser notifications and play sounds when new notifications arrive
   // Include all state that affects notifications in dependencies
@@ -202,11 +214,12 @@ function App() {
               onRemoveEgg={removeEgg}
               disabled={isTimerActive}
               elapsedSeconds={state.elapsedSeconds}
+              countdown={countdown}
             />
           </section>
 
           <section className="timer-section">
-            <TimerDisplay state={state} />
+            <TimerDisplay state={state} countdown={countdown} />
 
             <TimerControls
               state={state}

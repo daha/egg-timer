@@ -1,5 +1,6 @@
 import { useState, FormEvent } from 'react';
 import { Egg, DonenessLevel, TemperatureLevel } from '../types';
+import { createId } from '../utils/id';
 
 interface EggFormProps {
   onAddEgg: (egg: Egg) => void;
@@ -32,7 +33,7 @@ export function EggForm({ onAddEgg, disabled }: EggFormProps) {
 
     // Create new egg with unique ID
     const newEgg: Egg = {
-      id: crypto.randomUUID(),
+      id: createId(),
       weight: weightNum,
       doneness,
       temperature,

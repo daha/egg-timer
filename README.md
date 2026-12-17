@@ -15,6 +15,9 @@ should be notified.
 - It should support multiple eggs at the same time.
 - Notify when to add eggs to the pot.
 - Notify when eggs are done.
+- Show a 5-second countdown, with a short tick each second, before each egg
+  is added (except the first) and before boiling ends. Eggs due within 3
+  seconds of each other are added together, with one countdown.
 - Extra the eggs typicall needs to be cooled for 2 minutes in cold water after
   boiling, this should be notified as well.
 - A simple and clean user interface.

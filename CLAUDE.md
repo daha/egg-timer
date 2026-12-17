@@ -14,6 +14,8 @@ This is an egg timer web application designed to help users boil multiple eggs w
 - Calculate staggered start times so all eggs finish together
 - Browser notifications for when to add each egg to the pot
 - Notification when eggs are done boiling
+- 5-second countdown (with a tick sound each second) before adding each egg
+  and before boiling ends
 - 2.5-minute cooling timer reminder after boiling completes
 - Progressive Web App (PWA) with service worker support
 - Persistent state using localStorage
@@ -364,8 +366,15 @@ export function EggForm({ onAddEgg }: Props) {
 
 - **Staggered Start Times:** Eggs with longer boil times are added first
 - **Example:** If egg A needs 300s and egg B needs 240s, add egg A at 0s and egg B at 60s
-- **Cooling Period:** Fixed 120 seconds (2 minutes) after boiling
-- **Implementation:** `src/core/eggCalculations.ts:23`
+- **Merging close add times:** Eggs due within 3 seconds of each other
+  (`ADD_TIME_MERGE_SECONDS`) share the earliest add time of their group, so
+  they get one countdown (`mergeCloseAddTimes`)
+- **Countdown:** 5 seconds (`COUNTDOWN_SECONDS`) before each add moment after
+  the start and before boiling ends; not before the end of cooling. Derived
+  from `elapsedSeconds` by `getCountdown` in `src/core/countdown.ts`; ticks
+  are played by `useCountdownTicks`
+- **Cooling Period:** Fixed 150 seconds (2.5 minutes) after boiling
+- **Implementation:** `src/core/eggCalculations.ts` (`calculateEggTimings`)
 
 ### PWA Features
 

@@ -182,14 +182,51 @@ export function useNotifications() {
     }
   };
 
+  // Short, quiet tick for the countdown before an event. Only plays once
+  // audio has been unlocked by a user interaction (start button).
+  const playTick = () => {
+    const context = audioContextRef.current;
+    if (!audioReady || !context) return;
+    playTone(context, 1500, 0.15, 0.06);
+  };
+
   return {
     permission,
     requestPermission,
     sendNotification,
+    playTick,
     initializeAudio,
     audioReady,
     isIOS: isIOS(),
   };
+}
+
+function playTone(
+  context: AudioContext,
+  frequency: number,
+  volume: number,
+  durationSeconds: number
+) {
+  try {
+    if (context.state === 'suspended') {
+      context.resume();
+    }
+    const oscillator = context.createOscillator();
+    const gainNode = context.createGain();
+    oscillator.connect(gainNode);
+    gainNode.connect(context.destination);
+    oscillator.frequency.value = frequency;
+    oscillator.type = 'sine';
+    gainNode.gain.setValueAtTime(volume, context.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(
+      0.01,
+      context.currentTime + durationSeconds
+    );
+    oscillator.start(context.currentTime);
+    oscillator.stop(context.currentTime + durationSeconds);
+  } catch (error) {
+    console.error('Failed to play tone:', error);
+  }
 }
 
 function playSound(audioContext: AudioContext | null, audioReady: boolean) {
