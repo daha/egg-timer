@@ -29,11 +29,11 @@ describe('calculateBoilTime', () => {
     expect(calculateBoilTime(egg)).toBe(397);
   });
 
-  it('should calculate harder boiled egg correctly', () => {
+  it('should calculate medium-hard boiled egg correctly', () => {
     const egg: Egg = {
       id: '1',
       weight: 50,
-      doneness: 'harder',
+      doneness: 'medium-hard',
       temperature: 'refrigerated',
     };
     // 197 + 4.6 * 50 + 45 = 472

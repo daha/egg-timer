@@ -9,23 +9,27 @@ An intelligent egg timer web application that helps users boil multiple eggs wit
 ## Technology Stack
 
 ### Core Technologies
+
 - **React 18**: Component-based UI framework for managing timer state and user interactions
 - **TypeScript**: Type safety for calculation logic and state management
 - **Vite**: Modern build tool with fast HMR, optimized for GitHub Pages deployment
 - **Vitest**: Testing framework integrated with Vite for unit tests
 
 ### Development Tools
+
 - **ESLint**: Code linting with TypeScript and React rules
 - **Prettier**: Code formatting for consistency
 - **Husky**: Git hooks management
 - **lint-staged**: Run linters on staged files only
 
 ### Features
+
 - **Browser Notifications API**: Native notifications when eggs need to be added/removed
 - **localStorage**: Persist eggs and preferences between sessions
 - **Web Audio API**: Sound alerts for notifications
 
 ### Rationale
+
 - **Vite + React + TypeScript**: Modern stack with excellent developer experience and performance
 - **No backend required**: Static site suitable for GitHub Pages
 - **Browser APIs**: Native notifications and storage without external dependencies
@@ -34,6 +38,7 @@ An intelligent egg timer web application that helps users boil multiple eggs wit
 ## Architecture
 
 ### Application Structure
+
 ```
 egg-timer/
 ├── src/
@@ -90,41 +95,48 @@ egg-timer/
 ### Egg Boiling Time Formula
 
 Base formula for refrigerated eggs (~6°C):
+
 ```
 t = 197 + 4.6 * w
 ```
 
 Where:
+
 - `t` = time in seconds
 - `w` = weight of the egg in grams
 
 ### Adjustments
+
 - **Soft boiled**: Base time - 30 seconds
 - **Medium boiled**: Base time (no adjustment)
-- **Harder boiled**: Base time + 45 seconds
+- **Medium-hard boiled**: Base time + 45 seconds
 - **Hard boiled**: Base time + 90 seconds
 - **Room temperature** (~20°C): Additional -30 seconds to any doneness level
 
 ### Staggered Start Time Logic
 
 For multiple eggs to finish simultaneously:
+
 1. Calculate total boiling time for each egg
 2. Find the egg with the longest boiling time (this is the "first egg")
 3. For each other egg, calculate delay = (longest_time - egg_time)
 4. Schedule notification at delay seconds after timer starts
 
 **Example**:
-- Egg A: 50g, soft → 367 seconds (197 + 4.6*50 - 30)
-- Egg B: 70g, hard → 609 seconds (197 + 4.6*70 + 90)
-- Egg C: 60g, medium → 473 seconds (197 + 4.6*60)
+
+- Egg A: 50g, soft → 367 seconds (197 + 4.6\*50 - 30)
+- Egg B: 70g, hard → 609 seconds (197 + 4.6\*70 + 90)
+- Egg C: 60g, medium → 473 seconds (197 + 4.6\*60)
 
 Timeline:
+
 - Start timer → Add Egg B immediately (609s remaining)
 - After 136s → Add Egg C (473s remaining)
 - After 242s → Add Egg A (367s remaining)
 - After 609s → All eggs done!
 
 ### Cooling Phase
+
 After all eggs are done boiling, start a 2-minute (120 second) cooling timer reminder.
 
 ## Implementation Tasks
@@ -138,6 +150,7 @@ Each task below is self-contained and can be implemented independently by differ
 **Description**: Set up the base project with Vite, React, and TypeScript.
 
 **Steps**:
+
 1. Run `npm create vite@latest . -- --template react-ts`
 2. Update `package.json` with project details
 3. Configure `vite.config.ts` for GitHub Pages deployment (set `base: '/egg-timer/'`)
@@ -145,12 +158,14 @@ Each task below is self-contained and can be implemented independently by differ
 5. Update `index.html` with appropriate title and meta tags
 
 **Acceptance Criteria**:
+
 - Project runs with `npm run dev`
 - TypeScript compilation works without errors
 - Vite config has correct base path for GitHub Pages
 - Folder structure matches architecture
 
 **Files Created/Modified**:
+
 - `package.json`
 - `vite.config.ts`
 - `index.html`
@@ -163,7 +178,9 @@ Each task below is self-contained and can be implemented independently by differ
 **Description**: Configure ESLint, Prettier, and Vitest for code quality and testing.
 
 **Steps**:
+
 1. Install dependencies:
+
    ```bash
    npm install -D eslint @typescript-eslint/eslint-plugin @typescript-eslint/parser
    npm install -D eslint-plugin-react eslint-plugin-react-hooks
@@ -172,6 +189,7 @@ Each task below is self-contained and can be implemented independently by differ
    ```
 
 2. Create `.eslintrc.json`:
+
    ```json
    {
      "extends": [
@@ -195,6 +213,7 @@ Each task below is self-contained and can be implemented independently by differ
    ```
 
 3. Create `.prettierrc`:
+
    ```json
    {
      "semi": true,
@@ -206,6 +225,7 @@ Each task below is self-contained and can be implemented independently by differ
    ```
 
 4. Create `vitest.config.ts`:
+
    ```typescript
    import { defineConfig } from 'vitest/config';
    import react from '@vitejs/plugin-react';
@@ -235,12 +255,14 @@ Each task below is self-contained and can be implemented independently by differ
    ```
 
 **Acceptance Criteria**:
+
 - `npm run lint` runs without errors
 - `npm run format:check` passes
 - `npm run test` runs (even if no tests yet)
 - ESLint and Prettier configs are compatible
 
 **Files Created**:
+
 - `.eslintrc.json`
 - `.prettierrc`
 - `vitest.config.ts`
@@ -253,13 +275,16 @@ Each task below is self-contained and can be implemented independently by differ
 **Description**: Configure Husky and lint-staged to run tests and linting before commits.
 
 **Steps**:
+
 1. Install dependencies:
+
    ```bash
    npm install -D husky lint-staged
    npx husky init
    ```
 
 2. Update `package.json` to add lint-staged configuration:
+
    ```json
    "lint-staged": {
      "*.{ts,tsx}": [
@@ -273,6 +298,7 @@ Each task below is self-contained and can be implemented independently by differ
    ```
 
 3. Create `.husky/pre-commit`:
+
    ```bash
    #!/usr/bin/env sh
    . "$(dirname -- "$0")/_/husky.sh"
@@ -290,6 +316,7 @@ Each task below is self-contained and can be implemented independently by differ
    ```
 
 **Acceptance Criteria**:
+
 - Pre-commit hook runs automatically on `git commit`
 - Hook runs linting and formatting on staged files
 - Hook runs test suite
@@ -297,6 +324,7 @@ Each task below is self-contained and can be implemented independently by differ
 - Successfully committed files are properly formatted
 
 **Files Created**:
+
 - `.husky/pre-commit`
 - Updated `package.json` with lint-staged config
 
@@ -307,9 +335,11 @@ Each task below is self-contained and can be implemented independently by differ
 **Description**: Implement the core calculation logic for egg boiling times with comprehensive tests.
 
 **Steps**:
+
 1. Create `src/types/index.ts` with type definitions:
+
    ```typescript
-   export type DonenessLevel = 'soft' | 'medium' | 'harder' | 'hard';
+   export type DonenessLevel = 'soft' | 'medium' | 'medium-hard' | 'hard';
    export type TemperatureLevel = 'refrigerated' | 'room';
 
    export interface Egg {
@@ -336,13 +366,14 @@ Each task below is self-contained and can be implemented independently by differ
    ```
 
 2. Create `src/core/eggCalculations.ts`:
+
    ```typescript
    import { Egg, DonenessLevel, TemperatureLevel, EggTiming } from '../types';
 
    const DONENESS_ADJUSTMENTS: Record<DonenessLevel, number> = {
      soft: -30,
      medium: 0,
-     harder: 45,
+     'medium-hard': 45,
      hard: 90,
    };
 
@@ -393,6 +424,7 @@ Each task below is self-contained and can be implemented independently by differ
    - Test empty egg list
 
 **Acceptance Criteria**:
+
 - All calculation functions are pure (no side effects)
 - Formula matches specification exactly
 - All tests pass with 100% code coverage
@@ -400,6 +432,7 @@ Each task below is self-contained and can be implemented independently by differ
 - Functions handle edge cases (empty arrays, extreme weights)
 
 **Files Created**:
+
 - `src/types/index.ts`
 - `src/core/eggCalculations.ts`
 - `tests/core/eggCalculations.test.ts`
@@ -411,6 +444,7 @@ Each task below is self-contained and can be implemented independently by differ
 **Description**: Create React Context and custom hooks for managing application state.
 
 **Steps**:
+
 1. Create `src/hooks/useEggTimer.ts`:
    - Manage `TimerState` with useReducer
    - Actions: ADD_EGG, REMOVE_EGG, START_TIMER, PAUSE_TIMER, RESET_TIMER, TICK, START_COOLING, COMPLETE
@@ -441,6 +475,7 @@ Each task below is self-contained and can be implemented independently by differ
    ```
 
 **Acceptance Criteria**:
+
 - State updates are predictable and type-safe
 - Timer accurately counts seconds
 - State transitions work correctly (idle → running → cooling → complete)
@@ -449,6 +484,7 @@ Each task below is self-contained and can be implemented independently by differ
 - Pausing and resuming works correctly
 
 **Files Created**:
+
 - `src/hooks/useEggTimer.ts`
 
 ---
@@ -458,7 +494,9 @@ Each task below is self-contained and can be implemented independently by differ
 **Description**: Implement localStorage persistence for eggs and preferences.
 
 **Steps**:
+
 1. Create `src/utils/storage.ts`:
+
    ```typescript
    import { Egg } from '../types';
 
@@ -500,15 +538,13 @@ Each task below is self-contained and can be implemented independently by differ
    ```
 
 2. Create `src/hooks/useLocalStorage.ts`:
+
    ```typescript
    import { useEffect } from 'react';
    import { Egg } from '../types';
    import { loadEggs, saveEggs } from '../utils/storage';
 
-   export function useLocalStorage(
-     eggs: Egg[],
-     isTimerRunning: boolean
-   ) {
+   export function useLocalStorage(eggs: Egg[], isTimerRunning: boolean) {
      // Load eggs on mount
      useEffect(() => {
        const stored = loadEggs();
@@ -531,6 +567,7 @@ Each task below is self-contained and can be implemented independently by differ
 4. Add a "Clear all saved eggs" button to UI
 
 **Acceptance Criteria**:
+
 - Eggs persist across browser sessions
 - Storage doesn't interfere with running timer
 - Invalid/corrupted data is handled gracefully
@@ -538,6 +575,7 @@ Each task below is self-contained and can be implemented independently by differ
 - Storage doesn't save during active timer (only idle state)
 
 **Files Created**:
+
 - `src/utils/storage.ts`
 - `src/hooks/useLocalStorage.ts`
 - `tests/utils/storage.test.ts` (optional but recommended)
@@ -549,7 +587,9 @@ Each task below is self-contained and can be implemented independently by differ
 **Description**: Implement browser notifications and audio alerts.
 
 **Steps**:
+
 1. Create `src/hooks/useNotifications.ts`:
+
    ```typescript
    import { useEffect, useState } from 'react';
 
@@ -562,7 +602,8 @@ Each task below is self-contained and can be implemented independently by differ
    }
 
    export function useNotifications() {
-     const [permission, setPermission] = useState<NotificationPermission>('default');
+     const [permission, setPermission] =
+       useState<NotificationPermission>('default');
 
      useEffect(() => {
        if ('Notification' in window) {
@@ -609,6 +650,7 @@ Each task below is self-contained and can be implemented independently by differ
    ```
 
 2. Create `src/core/notificationScheduler.ts`:
+
    ```typescript
    import { EggTiming, TimerState } from '../types';
    import { Notification } from '../hooks/useNotifications';
@@ -658,6 +700,7 @@ Each task below is self-contained and can be implemented independently by differ
 5. Show notification permission banner if not granted
 
 **Acceptance Criteria**:
+
 - Browser notifications work when permission granted
 - Sound plays for all notifications
 - Notifications fire at correct times
@@ -666,6 +709,7 @@ Each task below is self-contained and can be implemented independently by differ
 - Clear UI indication of notification permission status
 
 **Files Created**:
+
 - `src/hooks/useNotifications.ts`
 - `src/core/notificationScheduler.ts`
 - `public/sounds/notification.mp3`
@@ -678,6 +722,7 @@ Each task below is self-contained and can be implemented independently by differ
 **Description**: Create components for adding and displaying eggs.
 
 **Steps**:
+
 1. Create `src/components/EggForm.tsx`:
    - Form with inputs: weight (number), doneness (select), temperature (select)
    - Validation: weight must be 20-100g
@@ -700,6 +745,7 @@ Each task below is self-contained and can be implemented independently by differ
    - Show total timer duration at top
 
 **Acceptance Criteria**:
+
 - Form validation works correctly
 - Can add multiple eggs
 - Can remove eggs (when timer not running)
@@ -708,6 +754,7 @@ Each task below is self-contained and can be implemented independently by differ
 - Accessible (proper labels, keyboard navigation)
 
 **Files Created**:
+
 - `src/components/EggForm.tsx`
 - `src/components/EggItem.tsx`
 - `src/components/EggList.tsx`
@@ -719,6 +766,7 @@ Each task below is self-contained and can be implemented independently by differ
 **Description**: Create timer display and control components.
 
 **Steps**:
+
 1. Create `src/components/TimerDisplay.tsx`:
    - Large display of current time remaining in MM:SS format
    - Different displays based on status:
@@ -744,6 +792,7 @@ Each task below is self-contained and can be implemented independently by differ
    - Stack multiple notifications
 
 **Acceptance Criteria**:
+
 - Timer displays accurately update every second
 - Controls are disabled/enabled appropriately
 - Time formatting is clear and readable
@@ -752,6 +801,7 @@ Each task below is self-contained and can be implemented independently by differ
 - Mobile-friendly layout
 
 **Files Created**:
+
 - `src/components/TimerDisplay.tsx`
 - `src/components/TimerControls.tsx`
 - `src/components/NotificationBanner.tsx`
@@ -763,6 +813,7 @@ Each task below is self-contained and can be implemented independently by differ
 **Description**: Integrate all components and hooks into the main App.
 
 **Steps**:
+
 1. Update `src/App.tsx`:
    - Use `useEggTimer` hook
    - Use `useNotifications` hook
@@ -779,6 +830,7 @@ Each task below is self-contained and can be implemented independently by differ
    - Wire up all event handlers
 
 2. App layout structure:
+
    ```
    +----------------------------------+
    |  Egg Timer                       |
@@ -804,6 +856,7 @@ Each task below is self-contained and can be implemented independently by differ
 3. Handle all state transitions and side effects properly
 
 **Acceptance Criteria**:
+
 - All components render without errors
 - State flows correctly through the app
 - Notifications trigger at correct times
@@ -812,6 +865,7 @@ Each task below is self-contained and can be implemented independently by differ
 - No memory leaks (cleanup in useEffects)
 
 **Files Modified**:
+
 - `src/App.tsx`
 
 ---
@@ -821,6 +875,7 @@ Each task below is self-contained and can be implemented independently by differ
 **Description**: Create an attractive, responsive UI with CSS.
 
 **Steps**:
+
 1. Choose styling approach (options):
    - **Option A**: CSS Modules for scoped styles
    - **Option B**: Tailwind CSS for utility-first styling
@@ -853,6 +908,7 @@ Each task below is self-contained and can be implemented independently by differ
    - Screen reader friendly labels
 
 **Acceptance Criteria**:
+
 - App looks professional and polished
 - Responsive on mobile, tablet, and desktop
 - All interactive elements have clear visual feedback
@@ -861,6 +917,7 @@ Each task below is self-contained and can be implemented independently by differ
 - Passes WCAG AA accessibility standards
 
 **Files Created/Modified**:
+
 - `src/App.css`
 - Component CSS files (if using CSS Modules)
 - Or Tailwind config (if using Tailwind)
@@ -872,6 +929,7 @@ Each task below is self-contained and can be implemented independently by differ
 **Description**: Write comprehensive tests for components and integration.
 
 **Steps**:
+
 1. Test `src/components/EggForm.tsx`:
    - Renders all input fields
    - Validates weight input (min/max)
@@ -902,6 +960,7 @@ Each task below is self-contained and can be implemented independently by differ
 6. Aim for >80% code coverage on critical paths
 
 **Acceptance Criteria**:
+
 - All tests pass
 - Code coverage >80% on core logic
 - Tests are readable and maintainable
@@ -909,6 +968,7 @@ Each task below is self-contained and can be implemented independently by differ
 - Tests run quickly (<5s total)
 
 **Files Created**:
+
 - `tests/components/*.test.tsx`
 - `tests/hooks/*.test.ts`
 - Additional test files as needed
@@ -920,7 +980,9 @@ Each task below is self-contained and can be implemented independently by differ
 **Description**: Configure GitHub Actions for automatic deployment to GitHub Pages.
 
 **Steps**:
+
 1. Create `.github/workflows/deploy.yml`:
+
    ```yaml
    name: Deploy to GitHub Pages
 
@@ -977,6 +1039,7 @@ Each task below is self-contained and can be implemented independently by differ
    ```
 
 2. Verify `vite.config.ts` has correct base path:
+
    ```typescript
    export default defineConfig({
      base: '/egg-timer/',
@@ -997,6 +1060,7 @@ Each task below is self-contained and can be implemented independently by differ
    - Check deployed app works at GitHub Pages URL
 
 **Acceptance Criteria**:
+
 - GitHub Actions workflow runs on push to main
 - Tests and linting must pass before deployment
 - Build succeeds and deploys to GitHub Pages
@@ -1005,6 +1069,7 @@ Each task below is self-contained and can be implemented independently by differ
 - App functions correctly in production
 
 **Files Created/Modified**:
+
 - `.github/workflows/deploy.yml`
 - `vite.config.ts` (verify base path)
 - `README.md` (add deployment info)
@@ -1014,28 +1079,33 @@ Each task below is self-contained and can be implemented independently by differ
 ## Testing Strategy
 
 ### Unit Tests
+
 - **Core calculations** (`eggCalculations.ts`): Test all formulas and edge cases
 - **Timer engine** (`useEggTimer.ts`): Test state transitions and timing
 - **Notification scheduler** (`notificationScheduler.ts`): Test trigger conditions
 - **Storage utilities** (`storage.ts`): Test save/load/error handling
 
 ### Component Tests
+
 - **EggForm**: User interactions, validation, form submission
 - **EggList**: Rendering, sorting, empty states
 - **TimerDisplay**: Time formatting, status messages
 - **TimerControls**: Button states and click handlers
 
 ### Integration Tests
+
 - Full user flow: Add eggs → Start → Notifications → Complete
 - localStorage persistence across sessions
 - Browser notification integration
 
 ### Coverage Goals
+
 - **Core logic**: >90% coverage
 - **Components**: >80% coverage
 - **Overall project**: >80% coverage
 
 ### Running Tests
+
 ```bash
 npm run test          # Run tests in watch mode
 npm run test -- --run # Run tests once (for CI)
@@ -1045,23 +1115,27 @@ npm run test:ui       # Run with Vitest UI
 ## Deployment Process
 
 ### Local Development
+
 ```bash
 npm install           # Install dependencies
 npm run dev           # Start dev server at http://localhost:5173
 ```
 
 ### Production Build
+
 ```bash
 npm run build         # Build for production
 npm run preview       # Preview production build locally
 ```
 
 ### Deployment to GitHub Pages
+
 1. Ensure GitHub Pages is enabled in repository settings
    - Go to Settings → Pages
    - Source: "GitHub Actions"
 
 2. Push to `main` branch:
+
    ```bash
    git add .
    git commit -m "Your message"
@@ -1078,6 +1152,7 @@ npm run preview       # Preview production build locally
 4. Access deployed app at: `https://daha.github.io/egg-timer/`
 
 ### Deployment Checklist
+
 - [ ] All tests passing
 - [ ] Linting passes
 - [ ] Build succeeds locally
@@ -1090,9 +1165,11 @@ npm run preview       # Preview production build locally
 ## Pre-commit Hook Configuration
 
 ### Setup
+
 The pre-commit hook is configured via Husky and lint-staged.
 
 ### What Runs on Commit
+
 1. **Lint-staged**: Runs on staged files only
    - ESLint with auto-fix
    - Prettier formatting
@@ -1102,18 +1179,22 @@ The pre-commit hook is configured via Husky and lint-staged.
    - Fast feedback loop
 
 ### Bypass (Use Sparingly)
+
 ```bash
 git commit --no-verify  # Skip pre-commit hooks (not recommended)
 ```
 
 ### Updating Hooks
+
 To modify what runs before commit, edit:
+
 - `.husky/pre-commit` - Main hook script
 - `package.json` → `lint-staged` - File-specific tasks
 
 ## Development Workflow
 
 ### Starting a New Task
+
 1. Create a new branch: `git checkout -b task/task-name`
 2. Review task acceptance criteria
 3. Implement the task
@@ -1123,6 +1204,7 @@ To modify what runs before commit, edit:
 7. Create pull request to main
 
 ### Adding New Features
+
 1. Update this PLAN.md with new task
 2. Follow development workflow above
 3. Ensure tests cover new functionality
@@ -1151,6 +1233,7 @@ The egg timer application is considered complete when:
 ## Future Enhancements (Out of Scope)
 
 Ideas for future iterations:
+
 - Dark mode support
 - Custom notification sounds
 - Multiple pots (parallel timers)
@@ -1166,6 +1249,7 @@ Ideas for future iterations:
 ## Questions or Issues?
 
 If you encounter any issues while implementing these tasks:
+
 1. Check the acceptance criteria for the task
 2. Review related tasks for context
 3. Consult the core calculation documentation
@@ -1173,6 +1257,7 @@ If you encounter any issues while implementing these tasks:
 5. Review the project files: README.md and CLAUDE.md
 
 **Note to Agents**: Each task is designed to be independent. However, some tasks have dependencies:
+
 - Tasks 8-11 depend on Tasks 4-7 (need core logic and hooks first)
 - Task 12 depends on all other tasks (testing everything)
 - Task 13 can be done in parallel with most tasks

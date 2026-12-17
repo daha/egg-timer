@@ -121,7 +121,7 @@ where:
 
 - Soft boiled: -30 seconds
 - Medium boiled: 0 seconds (baseline)
-- Harder boiled: +45 seconds
+- Medium-hard boiled: +45 seconds
 - Hard boiled: +90 seconds
 
 **Temperature Adjustments:**

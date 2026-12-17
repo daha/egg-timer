@@ -300,7 +300,7 @@ describe('App Integration Tests', () => {
     const addButton = screen.getByRole('button', { name: /add egg/i });
 
     // Test each doneness level
-    const donenessLevels = ['soft', 'medium', 'harder', 'hard'];
+    const donenessLevels = ['soft', 'medium', 'medium-hard', 'hard'];
 
     for (const doneness of donenessLevels) {
       await user.clear(weightInput);

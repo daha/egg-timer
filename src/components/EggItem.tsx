@@ -19,7 +19,7 @@ export function EggItem({
   const donenessLabels: Record<string, string> = {
     soft: 'Soft',
     medium: 'Medium',
-    harder: 'Harder',
+    'medium-hard': 'Medium hard',
     hard: 'Hard',
   };
 
